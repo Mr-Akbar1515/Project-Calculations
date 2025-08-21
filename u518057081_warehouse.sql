@@ -513,7 +513,7 @@ CREATE TABLE `users` (
   `name` varchar(255) NOT NULL,
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
-  `role` enum('Architect','QS','Owner') NOT NULL,
+  `role` enum('Owner','User') NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -522,9 +522,9 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `created_at`) VALUES
-(1, 'Irfan', 'irfan@gurtexwaterproofing.com', '$2y$10$uICtEA67/CzLpxR9AEs0G.1Dj/noMixoq6/9pd1Zt84UA0N1kZTeS', 'Architect', '2025-08-11 07:33:01'),
-(2, 'Putri', 'putri@gurtexwaterproofing.com', '$2y$10$Kl4Jh6Ycvch1SjoF2tHPeO2pLDTqgvYtSDFDobyvnLppeABVfgsoK', 'QS', '2025-08-11 07:33:55'),
-(3, 'Ridwan', 'ridwan@gurtexwaterproofing.com', '$2y$10$B0ZjHhVxl3zZb0jjyYcrc.tn.aJfwT29lzvjfkiAfqYVK0QwZS8mq', '', '2025-08-13 03:31:19');
+(1, 'Irfan', 'irfan@gurtexwaterproofing.com', '$2y$10$uICtEA67/CzLpxR9AEs0G.1Dj/noMixoq6/9pd1Zt84UA0N1kZTeS', 'User', '2025-08-11 07:33:01'),
+(2, 'Putri', 'putri@gurtexwaterproofing.com', '$2y$10$Kl4Jh6Ycvch1SjoF2tHPeO2pLDTqgvYtSDFDobyvnLppeABVfgsoK', 'User', '2025-08-11 07:33:55'),
+(3, 'Ridwan', 'ridwan@gurtexwaterproofing.com', '$2y$10$B0ZjHhVxl3zZb0jjyYcrc.tn.aJfwT29lzvjfkiAfqYVK0QwZS8mq', 'Owner', '2025-08-13 03:31:19');
 
 -- --------------------------------------------------------
 

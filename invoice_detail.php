@@ -127,7 +127,7 @@ $qr_code_data_uri = $qrCode->writeDataUri();
                              </div>
                         </div>
 
-                        <?php if($amount_due > 0): ?>
+                        <?php if($amount_due > 0 && $_SESSION['user_role'] == 'Owner'): ?>
                         <div class="bg-white p-6 rounded-2xl shadow-md">
                              <h3 class="text-lg font-semibold text-gray-800 mb-4">Record New Payment</h3>
                              <form method="POST" action="handlers/invoice_handler.php">

@@ -6,7 +6,7 @@ require '../src/cek.php';
 // Fungsi helper untuk upload file invoice
 function handle_invoice_upload($file_input_name, $upload_dir = '../uploads/invoices/') {
     if (isset($_FILES[$file_input_name]) && $_FILES[$file_input_name]['error'] === UPLOAD_ERR_OK) {
-        if (!is_dir($upload_dir)) { mkdir($upload_dir, 0777, true); }
+        if (!is_dir($upload_dir)) { mkdir($upload_dir, 0755, true); }
         $file = $_FILES[$file_input_name];
         $file_ext = strtolower(pathinfo(basename($file['name']), PATHINFO_EXTENSION));
         $new_file_name = 'inv_' . uniqid() . '.' . $file_ext;
@@ -29,10 +29,13 @@ if (isset($_POST['add_new_invoice'])) {
     $total_amount = (float)$_POST['total_amount'];
     $created_by_user_id = (int)$_SESSION['iduser'];
 
-    // Ambil project_id dari PO terkait
-    $po_data = mysqli_query($conn, "SELECT project_id FROM purchase_orders WHERE id=$po_id")->fetch_assoc();
-    $project_id = $po_data['project_id'] ? (int)$po_data['project_id'] : null;
-    
+    // [REFACTOR] Ambil project_id dari PO terkait menggunakan prepared statement
+    $stmt_po_proj = mysqli_prepare($conn, "SELECT project_id FROM purchase_orders WHERE id = ?");
+    mysqli_stmt_bind_param($stmt_po_proj, "i", $po_id);
+    mysqli_stmt_execute($stmt_po_proj);
+    $po_data = mysqli_stmt_get_result($stmt_po_proj)->fetch_assoc();
+    $project_id = $po_data && $po_data['project_id'] ? (int)$po_data['project_id'] : null;
+
     $attachment_file = handle_invoice_upload('attachment_file');
 
     mysqli_begin_transaction($conn);
@@ -60,6 +63,12 @@ if (isset($_POST['add_new_invoice'])) {
 
 // Handler untuk mencatat pembayaran
 if (isset($_POST['record_payment'])) {
+    if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'Owner') {
+        $_SESSION['error_message'] = "You are not authorized to perform this action.";
+        header('location:../invoice_detail.php?id=' . $_POST['invoice_id']);
+        exit;
+    }
+
     $invoice_id = (int)$_POST['invoice_id'];
     $project_id = !empty($_POST['project_id']) ? (int)$_POST['project_id'] : null;
     $payment_date = $_POST['payment_date'];
@@ -82,20 +91,26 @@ if (isset($_POST['record_payment'])) {
             mysqli_stmt_execute($stmt_proj);
         }
 
-        // 3. Update status invoice
-        // Ambil total tagihan dan total yang sudah terbayar
-        $inv_data_query = mysqli_query($conn, "
-            SELECT 
+        // 3. [REFACTOR] Update status invoice dengan cara yang lebih aman dan akurat
+        // Menggunakan prepared statement untuk mengambil data invoice
+        $stmt_inv_data = mysqli_prepare($conn, "
+            SELECT
                 i.total_amount,
-                (SELECT SUM(amount_paid) FROM invoice_payments WHERE invoice_id = i.id) as total_paid
-            FROM invoices i WHERE i.id = $invoice_id
+                (SELECT SUM(ip.amount_paid) FROM invoice_payments ip WHERE ip.invoice_id = i.id) as total_paid
+            FROM invoices i
+            WHERE i.id = ?
         ");
-        $inv_data = mysqli_fetch_assoc($inv_data_query);
+        mysqli_stmt_bind_param($stmt_inv_data, "i", $invoice_id);
+        mysqli_stmt_execute($stmt_inv_data);
+        $inv_data = mysqli_stmt_get_result($stmt_inv_data)->fetch_assoc();
+
         $total_amount = (float)$inv_data['total_amount'];
         $total_paid = (float)$inv_data['total_paid'];
 
+        // Menentukan status baru dengan toleransi floating point
+        $epsilon = 0.001; // Toleransi untuk perbandingan float
         $new_status = 'Partially Paid';
-        if ($total_paid >= $total_amount) {
+        if ($total_paid >= ($total_amount - $epsilon)) {
             $new_status = 'Fully Paid';
         }
 

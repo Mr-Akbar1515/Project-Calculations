@@ -26,11 +26,15 @@ if (isset($_POST['create_new_po'])) {
             $total_amount += $quantity * $unit_price;
         }
 
+        // [REFACTOR] Menentukan status pembayaran dengan toleransi floating point
+        $epsilon = 0.001;
         $payment_status = 'Unpaid';
-        if ($amount_paid > 0 && $amount_paid < $total_amount) {
-            $payment_status = 'DP';
-        } elseif ($amount_paid > 0 && $amount_paid >= $total_amount) {
-            $payment_status = 'Paid';
+        if ($amount_paid > 0) {
+            if ($amount_paid < ($total_amount - $epsilon)) {
+                $payment_status = 'DP';
+            } else {
+                $payment_status = 'Paid';
+            }
         }
 
         $po_number = "PO/WRH/" . date("Ymd") . "/" . strtoupper(substr(md5(time()), 0, 6));
@@ -70,12 +74,18 @@ if (isset($_POST['create_new_po'])) {
 // [LOGIKA BARU] UNTUK MENYETUJUI (APPROVE) PURCHASE ORDER
 // =================================================================
 if (isset($_POST['approve_po'])) {
+    if (!isset($_SESSION['user_role']) || $_SESSION['user_role'] !== 'Owner') {
+        $_SESSION['error_message'] = "You are not authorized to perform this action.";
+        header('location:../po_detail.php?id=' . $_POST['po_id']);
+        exit;
+    }
+
     $po_id = (int)$_POST['po_id'];
 
     if ($po_id > 0) {
         $stmt = mysqli_prepare($conn, "UPDATE purchase_orders SET status = 'Approved' WHERE id = ? AND status = 'Draft'");
         mysqli_stmt_bind_param($stmt, "i", $po_id);
-        
+
         if (mysqli_stmt_execute($stmt)) {
             $_SESSION['message'] = "Purchase Order has been approved.";
         } else {

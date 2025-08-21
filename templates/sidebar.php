@@ -54,6 +54,7 @@ function is_active($pages, $current) {
                 <i class="fas fa-chart-line fa-fw w-6 text-center"></i>
                 <span>Analytics</span>
             </a>
+            <?php if ($_SESSION['user_role'] == 'Owner') : ?>
             <a class="flex items-center space-x-3 px-4 py-2.5 rounded-lg transition-colors duration-200 <?= is_active('reports.php', $current_page) ?>" href="reports.php">
                 <i class="fas fa-chart-pie fa-fw w-6 text-center"></i>
                 <span>Reports</span>
@@ -62,6 +63,7 @@ function is_active($pages, $current) {
                 <i class="fas fa-users-cog fa-fw w-6 text-center"></i>
                 <span>Resources</span>
             </a>
+            <?php endif; ?>
         </div>
     </nav>
 

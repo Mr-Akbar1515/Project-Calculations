@@ -110,7 +110,7 @@ $qr_code_data_uri = $result->getDataUri();
                     </div>
                     <!-- Tombol Aksi Dinamis -->
                     <div class="flex items-center space-x-2 mt-4 md:mt-0">
-                        <?php if ($po['status'] == 'Draft'): ?>
+                        <?php if ($po['status'] == 'Draft' && $_SESSION['user_role'] == 'Owner'): ?>
                             <form method="POST" action="handlers/po_handler.php">
                                 <input type="hidden" name="po_id" value="<?= $po_id; ?>">
                                 <button type="submit" name="approve_po" class="inline-flex items-center justify-center px-5 py-2.5 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700">
