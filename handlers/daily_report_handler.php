@@ -32,7 +32,7 @@ if (isset($_POST['add_daily_report_v2'])) {
                     $work_item_id = (int)$progress['work_item_id'];
                     $budget_item_id = (int)$progress['budget_item_id'];
                     $description = trim($progress['description']);
-                    
+
                     mysqli_stmt_bind_param($stmt_progress, "iiisd", $daily_report_id, $work_item_id, $budget_item_id, $description, $volume_completed);
                     mysqli_stmt_execute($stmt_progress);
 
@@ -64,9 +64,9 @@ if (isset($_POST['add_daily_report_v2'])) {
                 mysqli_stmt_execute($stmt_value);
                 $total_value_completed = (float)mysqli_stmt_get_result($stmt_value)->fetch_assoc()['total_value'];
 
-                // Hitung persentase baru
-                $new_percentage = round(($total_value_completed / $total_budget_work_item) * 100);
-                if ($new_percentage > 100) $new_percentage = 100;
+                // [REFACTOR] Hitung persentase baru dengan clamping
+                $percentage = ($total_value_completed / $total_budget_work_item) * 100;
+                $new_percentage = (int)round(max(0, min(100, $percentage))); // Memastikan nilai antara 0-100
 
                 // Update persentase di tabel work_items
                 $stmt_update = mysqli_prepare($conn, "UPDATE work_items SET progress_percentage = ? WHERE id = ?");
